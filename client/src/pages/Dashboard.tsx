@@ -117,7 +117,7 @@ export default function Dashboard() {
             
             {/* Hero Stats Overlay */}
             <div className="absolute top-8 right-8 hidden lg:block">
-              <div className="bg-white/95 backdrop-blur-md border-2 border-blue-200 rounded-xl shadow-2xl p-6 text-gray-900 max-w-sm">
+              <div className="bg-white/95 backdrop-blur-md border-2 border-blue-200 rounded-xl shadow-2xl p-6 text-gray-900 w-72">
                 <h3 className="text-xl font-semibold text-gray-900 mb-4">Today's Overview</h3>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
