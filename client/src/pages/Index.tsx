@@ -98,28 +98,28 @@ export default function Index() {
               
               {/* Key Benefits */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
-                <div className="glass-card p-4 text-white">
+                <div className="bg-green-600 p-4 rounded-lg text-white shadow-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <TrendingUp className="h-4 w-4 text-green-300" />
-                    <span className="font-semibold text-sm">40% Increase</span>
+                    <TrendingUp className="h-4 w-4 text-green-100" />
+                    <span className="font-semibold text-sm text-white">40% Increase</span>
                   </div>
-                  <p className="text-white/80 text-xs">in conversion rates</p>
+                  <p className="text-green-100 text-xs">in conversion rates</p>
                 </div>
                 
-                <div className="glass-card p-4 text-white">
+                <div className="bg-blue-600 p-4 rounded-lg text-white shadow-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <Target className="h-4 w-4 text-blue-300" />
-                    <span className="font-semibold text-sm">85% Faster</span>
+                    <Target className="h-4 w-4 text-blue-100" />
+                    <span className="font-semibold text-sm text-white">85% Faster</span>
                   </div>
-                  <p className="text-white/80 text-xs">lead response time</p>
+                  <p className="text-blue-100 text-xs">lead response time</p>
                 </div>
                 
-                <div className="glass-card p-4 text-white">
+                <div className="bg-orange-600 p-4 rounded-lg text-white shadow-lg">
                   <div className="flex items-center gap-2 mb-2">
-                    <Clock className="h-4 w-4 text-orange-300" />
-                    <span className="font-semibold text-sm">50% Less</span>
+                    <Clock className="h-4 w-4 text-orange-100" />
+                    <span className="font-semibold text-sm text-white">50% Less</span>
                   </div>
-                  <p className="text-white/80 text-xs">admin work</p>
+                  <p className="text-orange-100 text-xs">admin work</p>
                 </div>
               </div>
               
@@ -138,7 +138,7 @@ export default function Index() {
                   size="lg" 
                   variant="outline" 
                   onClick={() => navigate("/dashboard")}
-                  className="border-white/30 text-white hover:bg-white/10 hover:text-white backdrop-blur-sm"
+                  className="border-white text-white hover:bg-white hover:text-gray-900 backdrop-blur-sm font-semibold"
                   data-testid="button-view-demo"
                 >
                   View Live Demo
