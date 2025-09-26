@@ -136,9 +136,8 @@ export default function Index() {
                 </Button>
                 <Button 
                   size="lg" 
-                  variant="outline" 
                   onClick={() => navigate("/dashboard")}
-                  className="border-white text-white hover:bg-white hover:text-gray-900 backdrop-blur-sm font-semibold"
+                  className="bg-white text-gray-900 hover:bg-gray-100 shadow-xl font-semibold"
                   data-testid="button-view-demo"
                 >
                   View Live Demo
@@ -151,45 +150,51 @@ export default function Index() {
             <div className="lg:block hidden">
               <div className="relative">
                 {/* Main Dashboard Card */}
-                <div className="glass-card p-6 rounded-2xl shadow-2xl transform rotate-1 hover:rotate-0 transition-transform duration-300">
-                  <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl p-6 min-h-[400px]">
+                <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-2xl shadow-2xl transform rotate-1 hover:rotate-0 transition-transform duration-300">
+                  <div className="bg-white rounded-xl p-6 min-h-[400px] border-2 border-blue-200">
                     <div className="flex items-center justify-between mb-6">
-                      <h3 className="section-title text-gray-900">Sales Dashboard</h3>
+                      <h3 className="text-xl font-semibold text-gray-900">Sales Dashboard</h3>
                       <div className="flex items-center gap-1">
-                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
                         <span className="text-xs text-gray-600">Live Data</span>
                       </div>
                     </div>
                     
                     {/* Mock KPI Cards */}
                     <div className="grid grid-cols-2 gap-4 mb-6">
-                      <div className="bg-white rounded-lg p-4 shadow-sm">
+                      <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
                         <div className="text-2xl font-bold text-blue-600">$847K</div>
                         <div className="text-xs text-gray-600">Revenue MTD</div>
                       </div>
-                      <div className="bg-white rounded-lg p-4 shadow-sm">
-                        <div className="text-2xl font-bold text-green-600">342</div>
+                      <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
+                        <div className="text-2xl font-bold text-purple-600">342</div>
                         <div className="text-xs text-gray-600">Active Leads</div>
                       </div>
                     </div>
                     
-                    {/* Mock Chart */}
-                    <div className="bg-white rounded-lg p-4 shadow-sm">
-                      <div className="h-24 bg-gradient-to-r from-blue-100 to-purple-100 rounded flex items-end justify-center">
-                        <span className="text-xs text-gray-600 mb-2">📈 Sales Performance</span>
+                    {/* Mock Chart with visible bars */}
+                    <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                      <div className="flex items-end justify-between h-20 gap-2 mb-2">
+                        <div className="bg-blue-400 w-4 h-12 rounded-t"></div>
+                        <div className="bg-blue-500 w-4 h-16 rounded-t"></div>
+                        <div className="bg-blue-600 w-4 h-20 rounded-t"></div>
+                        <div className="bg-purple-400 w-4 h-10 rounded-t"></div>
+                        <div className="bg-purple-500 w-4 h-14 rounded-t"></div>
+                        <div className="bg-purple-600 w-4 h-18 rounded-t"></div>
                       </div>
+                      <span className="text-xs text-gray-600">📈 Sales Performance</span>
                     </div>
                   </div>
                 </div>
                 
                 {/* Analytics Overlay */}
-                <div className="absolute -bottom-8 -right-8 glass-card p-4 rounded-xl shadow-xl transform -rotate-2 hover:rotate-0 transition-transform duration-300">
-                  <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-lg p-4">
-                    <div className="text-lg font-bold text-orange-600">24.5%</div>
+                <div className="absolute -bottom-8 -right-8 bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-xl shadow-xl transform -rotate-2 hover:rotate-0 transition-transform duration-300">
+                  <div className="bg-white rounded-lg p-4 border-2 border-purple-200">
+                    <div className="text-lg font-bold text-purple-600">24.5%</div>
                     <div className="text-xs text-gray-600">Conversion Rate</div>
                     <div className="flex items-center gap-1 mt-1">
-                      <TrendingUp className="h-3 w-3 text-green-500" />
-                      <span className="text-xs text-green-600">+12%</span>
+                      <TrendingUp className="h-3 w-3 text-blue-500" />
+                      <span className="text-xs text-blue-600">+12%</span>
                     </div>
                   </div>
                 </div>
