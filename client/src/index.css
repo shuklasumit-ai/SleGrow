@@ -42,6 +42,19 @@
     --brand-orange: 24 100% 50%;
     --brand-grey: 215 16% 47%;
     --delete-red: 356 86% 35%; /* #ab050c */
+    
+    /* Enterprise gradient colors */
+    --gradient-from: 220 70% 50%; /* deep blue */
+    --gradient-to: 260 60% 65%; /* purple accent */
+    --hero-overlay: 220 25% 10% / 0.7;
+    
+    /* Professional UI enhancements */
+    --glass-bg: 255 255 255 / 0.1;
+    --glass-border: 255 255 255 / 0.2;
+    --elevated-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 10px 10px -5px rgb(0 0 0 / 0.04);
+    --success-gradient: 142 76% 36%, 142 80% 32%;
+    --warning-gradient: 45 93% 58%, 45 100% 51%;
+    --info-gradient: 217 91% 60%, 221 83% 53%;
 
     --sidebar-background: 222 47% 11%;
     --sidebar-foreground: 210 40% 98%;
@@ -130,12 +143,27 @@
     margin-top: 6px !important;
   }
 
-  /* Force smaller text sizes for enterprise UI */
-  .text-lg { @apply text-sm !important; }
-  .text-xl { @apply text-sm !important; }
+  /* Enterprise typography scale - Allow larger hero text */
+  .hero-title { 
+    @apply text-4xl font-bold !important;
+    line-height: 1.1;
+  }
+  
+  .hero-subtitle {
+    @apply text-lg font-medium !important;
+    line-height: 1.4;
+  }
+  
+  .section-title {
+    @apply text-xl font-semibold !important;
+  }
+  
+  /* Force smaller text sizes for enterprise UI except heroes */
+  .text-lg:not(.hero-subtitle):not(.section-title) { @apply text-sm !important; }
+  .text-xl:not(.section-title) { @apply text-sm !important; }
   .text-2xl { @apply text-sm !important; }
-  .text-3xl { @apply text-sm !important; }
-  .text-4xl { @apply text-sm !important; }
+  .text-3xl:not(.hero-title) { @apply text-sm !important; }
+  .text-4xl:not(.hero-title) { @apply text-sm !important; }
   
   /* Keep text-base reasonable */
   .text-base { @apply text-xs !important; }
@@ -143,6 +171,28 @@
   /* Custom utility classes */
   .card-shadow {
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+  
+  /* Enterprise gradients */
+  .gradient-hero {
+    background: linear-gradient(135deg, hsl(var(--gradient-from)) 0%, hsl(var(--gradient-to)) 100%);
+  }
+  
+  .glass-card {
+    background: hsl(var(--glass-bg));
+    border: 1px solid hsl(var(--glass-border));
+    backdrop-filter: blur(10px);
+    box-shadow: var(--elevated-shadow);
+  }
+  
+  .elevated-card {
+    box-shadow: var(--elevated-shadow);
+    transition: all 0.3s ease;
+  }
+  
+  .elevated-card:hover {
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    transform: translateY(-2px);
   }
   
   .lead-status-new {

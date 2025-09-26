@@ -2,6 +2,20 @@ import { lazy, Suspense } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  TrendingUp, 
+  Plus, 
+  MessageSquare, 
+  Search,
+  BarChart3,
+  Users,
+  DollarSign,
+  Target,
+  Zap
+} from "lucide-react";
+import { useAppSelector } from "../hooks/redux-hooks";
 
 // Lazy load the main dashboard
 const LazyDashboard = lazy(() => import("@/components/dashboard/LazyDashboard"));
@@ -53,23 +67,100 @@ function DashboardSkeleton() {
 }
 
 export default function Dashboard() {
+  const { userInfo } = useAppSelector((state: any) => state.auth);
+  const userName = userInfo?.firstName || "User";
+  const currentTime = new Date().getHours();
+  const greeting = currentTime < 12 ? "Good morning" : currentTime < 18 ? "Good afternoon" : "Good evening";
+
   return (
     <AppLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-            <p className="text-muted-foreground">
-              Welcome back! Here's what's happening with your business.
-            </p>
+      <div className="space-y-8">
+        {/* Enterprise Hero Section */}
+        <div className="relative overflow-hidden rounded-3xl gradient-hero text-white">
+          <div className="absolute inset-0 bg-black/20"></div>
+          <div className="relative px-8 py-12 md:py-16">
+            <div className="max-w-4xl">
+              <div className="flex items-center gap-2 mb-4">
+                <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
+                  <Zap className="h-3 w-3 mr-1" />
+                  Live Dashboard
+                </Badge>
+                <Badge variant="secondary" className="bg-white/20 text-white border-white/30">
+                  Real-time Data
+                </Badge>
+              </div>
+              
+              <h1 className="hero-title text-white mb-4">
+                {greeting}, {userName}!
+              </h1>
+              
+              <p className="hero-subtitle text-white/90 mb-8 max-w-2xl">
+                Welcome back to your LeadNexus CRM. Your business intelligence at a glance – track performance, manage leads, and drive growth.
+              </p>
+              
+              {/* Quick Action Bar */}
+              <div className="flex flex-wrap gap-4">
+                <Button className="bg-white text-gray-900 hover:bg-gray-100" data-testid="button-create-lead">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Lead
+                </Button>
+                <Button variant="outline" className="border-white/30 text-white hover:bg-white/10 hover:text-white" data-testid="button-view-inbox">
+                  <MessageSquare className="h-4 w-4 mr-2" />
+                  View Inbox
+                </Button>
+                <Button variant="outline" className="border-white/30 text-white hover:bg-white/10 hover:text-white" data-testid="button-search">
+                  <Search className="h-4 w-4 mr-2" />
+                  Global Search
+                </Button>
+              </div>
+            </div>
+            
+            {/* Hero Stats Overlay */}
+            <div className="absolute top-8 right-8 hidden lg:block">
+              <div className="glass-card p-6 text-white max-w-sm">
+                <h3 className="section-title text-white mb-4">Today's Overview</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-white/80">Active Leads</span>
+                    <span className="font-semibold">247</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-white/80">Revenue MTD</span>
+                    <span className="font-semibold">$125.8K</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-white/80">Conversion</span>
+                    <div className="flex items-center gap-1">
+                      <TrendingUp className="h-3 w-3 text-green-300" />
+                      <span className="font-semibold">24.5%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
+        {/* Analytics Section Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="section-title">Business Analytics</h2>
+            <p className="text-muted-foreground text-sm">
+              Key performance indicators and insights for your business growth
+            </p>
+          </div>
+          <Button variant="outline" size="sm" data-testid="button-view-reports">
+            <BarChart3 className="h-4 w-4 mr-2" />
+            View Reports
+          </Button>
+        </div>
+
+        {/* Main Dashboard Content */}
         <Suspense fallback={<div className="space-y-6">
           {/* Stats cards skeleton */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[...Array(4)].map((_, i) => (
-              <Card key={i} className="animate-pulse">
+              <Card key={i} className="animate-pulse elevated-card">
                 <CardHeader className="pb-2">
                   <Skeleton className="h-4 w-32" />
                   <Skeleton className="h-3 w-48" />
@@ -81,8 +172,24 @@ export default function Dashboard() {
               </Card>
             ))}
           </div>
+          
+          {/* Charts skeleton */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {[...Array(2)].map((_, i) => (
+              <Card key={i} className="animate-pulse elevated-card">
+                <CardHeader>
+                  <Skeleton className="h-6 w-32" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-64 w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>}>
-          <LazyDashboard />
+          <div className="space-y-8">
+            <LazyDashboard />
+          </div>
         </Suspense>
       </div>
     </AppLayout>

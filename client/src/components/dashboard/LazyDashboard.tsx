@@ -66,19 +66,19 @@ export default function LazyDashboard() {
       {/* Stats Cards Row - Load immediately as they're above the fold */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Suspense fallback={<WidgetSkeleton />}>
-          <RevenueStatsWidget widgetId={1} config={{}} />
+          <RevenueStatsWidget widgetId="1" title="Revenue Stats" config={{}} />
         </Suspense>
         
         <Suspense fallback={<WidgetSkeleton />}>
-          <LeadsStatsWidget widgetId={2} config={{}} />
+          <LeadsStatsWidget widgetId="2" title="Leads Stats" config={{}} />
         </Suspense>
         
         <Suspense fallback={<WidgetSkeleton />}>
-          <QuotesStatsWidget widgetId={3} config={{}} />
+          <QuotesStatsWidget widgetId="3" title="Quotes Stats" config={{}} />
         </Suspense>
         
         <Suspense fallback={<WidgetSkeleton />}>
-          <ConversionStatsWidget widgetId={4} config={{}} />
+          <ConversionStatsWidget widgetId="4" title="Conversion Stats" config={{}} />
         </Suspense>
       </div>
 
@@ -90,11 +90,11 @@ export default function LazyDashboard() {
       {/* Bottom Row - Pipeline and Activities */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Suspense fallback={<WidgetSkeleton />}>
-          <LeadsPipelineWidget widgetId={6} config={{}} />
+          <LeadsPipelineWidget widgetId="6" title="Leads Pipeline" config={{}} />
         </Suspense>
         
         <Suspense fallback={<WidgetSkeleton />}>
-          <RecentActivitiesWidget widgetId={5} config={{}} />
+          <RecentActivitiesWidget widgetId="5" title="Recent Activities" config={{}} />
         </Suspense>
       </div>
     </div>
