@@ -1,9 +1,11 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
+import { useLocation } from "wouter";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AdvancedFind } from "@/components/common/AdvancedFind";
 import { 
   TrendingUp, 
   Plus, 
@@ -67,10 +69,28 @@ function DashboardSkeleton() {
 }
 
 export default function Dashboard() {
+  const [, setLocation] = useLocation();
+  const [showAdvancedFind, setShowAdvancedFind] = useState(false);
   const { userInfo } = useAppSelector((state: any) => state.auth);
   const userName = userInfo?.firstName || "User";
   const currentTime = new Date().getHours();
   const greeting = currentTime < 12 ? "Good morning" : currentTime < 18 ? "Good afternoon" : "Good evening";
+
+  const handleCreateLead = () => {
+    setLocation('/leads/new');
+  };
+
+  const handleViewInbox = () => {
+    setLocation('/email-inbox');
+  };
+
+  const handleGlobalSearch = () => {
+    setShowAdvancedFind(true);
+  };
+
+  const handleViewReports = () => {
+    setLocation('/reports');
+  };
 
   return (
     <AppLayout>
@@ -100,15 +120,15 @@ export default function Dashboard() {
               
               {/* Quick Action Bar */}
               <div className="flex flex-wrap gap-4">
-                <Button className="bg-white text-gray-900 hover:bg-gray-100" data-testid="button-create-lead">
+                <Button onClick={handleCreateLead} className="bg-white text-gray-900 hover:bg-gray-100" data-testid="button-create-lead">
                   <Plus className="h-4 w-4 mr-2" />
                   Create Lead
                 </Button>
-                <Button variant="outline" className="border-white/30 text-white hover:bg-white/10 hover:text-white" data-testid="button-view-inbox">
+                <Button onClick={handleViewInbox} className="bg-white text-gray-900 hover:bg-gray-100" data-testid="button-view-inbox">
                   <MessageSquare className="h-4 w-4 mr-2" />
                   View Inbox
                 </Button>
-                <Button variant="outline" className="border-white/30 text-white hover:bg-white/10 hover:text-white" data-testid="button-search">
+                <Button onClick={handleGlobalSearch} className="bg-white text-gray-900 hover:bg-gray-100" data-testid="button-search">
                   <Search className="h-4 w-4 mr-2" />
                   Global Search
                 </Button>
@@ -149,7 +169,7 @@ export default function Dashboard() {
               Key performance indicators and insights for your business growth
             </p>
           </div>
-          <Button variant="outline" size="sm" data-testid="button-view-reports">
+          <Button onClick={handleViewReports} variant="outline" size="sm" data-testid="button-view-reports">
             <BarChart3 className="h-4 w-4 mr-2" />
             View Reports
           </Button>
@@ -192,6 +212,9 @@ export default function Dashboard() {
           </div>
         </Suspense>
       </div>
+      
+      {/* Advanced Find Dialog */}
+      <AdvancedFind open={showAdvancedFind} onOpenChange={setShowAdvancedFind} />
     </AppLayout>
   );
 }
