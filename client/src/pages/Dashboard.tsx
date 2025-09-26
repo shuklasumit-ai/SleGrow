@@ -1,11 +1,11 @@
 import { lazy, Suspense, useState } from "react";
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { AdvancedFind } from "@/components/common/AdvancedFind";
+import { SimpleAdvancedFind } from "@/components/common/SimpleAdvancedFind";
 import { 
   TrendingUp, 
   Plus, 
@@ -69,7 +69,7 @@ function DashboardSkeleton() {
 }
 
 export default function Dashboard() {
-  const [, setLocation] = useLocation();
+  const navigate = useNavigate();
   const [showAdvancedFind, setShowAdvancedFind] = useState(false);
   const { userInfo } = useAppSelector((state: any) => state.auth);
   const userName = userInfo?.firstName || "User";
@@ -77,29 +77,19 @@ export default function Dashboard() {
   const greeting = currentTime < 12 ? "Good morning" : currentTime < 18 ? "Good afternoon" : "Good evening";
 
   const handleCreateLead = () => {
-    setLocation('/leads/new');
+    navigate('/leads/add');
   };
 
   const handleViewInbox = () => {
-    setLocation('/email-inbox');
+    navigate('/email-inbox');
   };
 
   const handleGlobalSearch = () => {
     setShowAdvancedFind(true);
   };
 
-  const handleAdvancedFindClose = () => {
-    setShowAdvancedFind(false);
-  };
-
-  const handleAdvancedFindSearch = (entityType: string, groups: any[]) => {
-    // Close the dialog and navigate to the appropriate results page
-    setShowAdvancedFind(false);
-    // The AdvancedFind component handles the search and navigation internally
-  };
-
   const handleViewReports = () => {
-    setLocation('/reports');
+    navigate('/reports');
   };
 
   return (
@@ -224,11 +214,7 @@ export default function Dashboard() {
       </div>
       
       {/* Advanced Find Dialog */}
-      <AdvancedFind 
-        isOpen={showAdvancedFind} 
-        onClose={handleAdvancedFindClose}
-        onSearch={handleAdvancedFindSearch}
-      />
+      <SimpleAdvancedFind open={showAdvancedFind} onOpenChange={setShowAdvancedFind} />
     </AppLayout>
   );
 }
