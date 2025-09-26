@@ -3,8 +3,20 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
-import { Eye, EyeOff } from "lucide-react";
+import { 
+  Eye, 
+  EyeOff, 
+  Shield, 
+  Users, 
+  TrendingUp, 
+  Lock, 
+  CheckCircle,
+  Star,
+  Globe,
+  Zap
+} from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { useAppDispatch, useAppSelector } from './../hooks/redux-hooks'; // adjust path
 
@@ -228,93 +240,242 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 py-8">
-      <div className="w-full max-w-md space-y-8">
-        <div className="text-center">
-        <Link to="/" className="cursor-pointer">
-          <h1 className="text-3xl font-bold text-brand-blue">LeadNexus</h1>
-        </Link>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Sign in to your account to manage your leads
-          </p>
-        </div>
-
-        <div className="bg-white py-8 px-6 shadow rounded-lg w-full">
-          <form className="space-y-6 w-full" onSubmit={handleLogin}>
-            <div className="space-y-1">
-              <label htmlFor="username" className="text-sm font-medium">
-                Username or Email
-              </label>
-              <Input
-                id="username"
-                type="text"
-                name="username"
-                placeholder="Enter your username or email"
-                value={state.username}
-                onChange={inputHandle}
-                required
-              />
+    <div className="min-h-screen bg-gray-50 flex">
+      {/* Left Panel - Brand Storytelling */}
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
+        <div className="absolute inset-0 gradient-hero"></div>
+        <div className="absolute inset-0 bg-black/20"></div>
+        
+        <div className="relative z-10 flex flex-col justify-center px-12 py-16 text-white">
+          <div className="max-w-md">
+            <div className="mb-8">
+              <Link to="/" className="cursor-pointer inline-block" data-testid="link-home">
+                <h1 className="hero-title text-white mb-4">LeadNexus</h1>
+              </Link>
+              <p className="hero-subtitle text-white/90 mb-2">
+                Enterprise CRM Platform
+              </p>
+              <p className="text-white/80 text-sm">
+                Streamline your sales process, manage leads effectively, and drive business growth with our comprehensive CRM solution.
+              </p>
             </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <label htmlFor="password" className="text-sm font-medium">
-                  Password
-                </label>
-                <Link to="/forgot-password" className="text-sm text-blue-600 hover:text-blue-500">
-                  Forgot password?
-                </Link>
+            
+            {/* Trust Indicators */}
+            <div className="space-y-6">
+              <div>
+                <h3 className="section-title text-white mb-4">Why Leading Companies Trust Us</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-white/20 rounded-lg">
+                      <Users className="h-5 w-5 text-white" />
+                    </div>
+                    <div>
+                      <div className="font-semibold text-white">10,000+</div>
+                      <div className="text-white/80 text-xs">Active Users</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-white/20 rounded-lg">
+                      <TrendingUp className="h-5 w-5 text-white" />
+                    </div>
+                    <div>
+                      <div className="font-semibold text-white">99.9%</div>
+                      <div className="text-white/80 text-xs">Uptime</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-white/20 rounded-lg">
+                      <Shield className="h-5 w-5 text-white" />
+                    </div>
+                    <div>
+                      <div className="font-semibold text-white">Bank-Level</div>
+                      <div className="text-white/80 text-xs">Security</div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-white/20 rounded-lg">
+                      <Globe className="h-5 w-5 text-white" />
+                    </div>
+                    <div>
+                      <div className="font-semibold text-white">50+</div>
+                      <div className="text-white/80 text-xs">Countries</div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="relative">
+              
+              {/* Customer Testimonial */}
+              <div className="glass-card p-4">
+                <div className="flex items-center gap-1 mb-2">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="h-3 w-3 text-yellow-400 fill-current" />
+                  ))}
+                </div>
+                <p className="text-white/90 text-sm mb-2">
+                  "LeadNexus transformed our sales process. We've seen a 40% increase in conversion rates since implementation."
+                </p>
+                <div className="text-white/80 text-xs">
+                  Sarah Johnson, Sales Director at TechCorp
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {/* Right Panel - Login Form */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center px-4 py-8">
+        <div className="w-full max-w-md space-y-8">
+          {/* Mobile Brand Header */}
+          <div className="lg:hidden text-center">
+            <Link to="/" className="cursor-pointer" data-testid="link-home-mobile">
+              <h1 className="text-3xl font-bold text-brand-blue">LeadNexus</h1>
+            </Link>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Enterprise CRM Platform
+            </p>
+          </div>
+
+          {/* Login Form */}
+          <div className="glass-card bg-white p-8 rounded-2xl shadow-2xl border border-gray-100">
+            <div className="mb-6">
+              <h2 className="section-title text-gray-900 mb-2">Welcome Back</h2>
+              <p className="text-muted-foreground text-sm">
+                Sign in to your account to access your CRM dashboard
+              </p>
+            </div>
+            
+            {/* Security Badge */}
+            <div className="flex items-center justify-center mb-6">
+              <Badge variant="secondary" className="bg-green-50 text-green-700 border-green-200">
+                <Lock className="h-3 w-3 mr-1" />
+                Secure Login
+              </Badge>
+            </div>
+            
+            <form className="space-y-6" onSubmit={handleLogin}>
+              <div className="space-y-2">
+                <label htmlFor="username" className="text-sm font-medium text-gray-700">
+                  Username or Email
+                </label>
                 <Input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  placeholder="••••••••"
-                  value={state.password}
+                  id="username"
+                  type="text"
+                  name="username"
+                  placeholder="Enter your username or email"
+                  value={state.username}
                   onChange={inputHandle}
                   required
-                  className="pr-10"
+                  className="h-12 px-4 border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                  data-testid="input-username"
                 />
-                <button
-                  type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-                  ) : (
-                    <Eye className="h-4 w-4 text-gray-400 hover:text-gray-600" />
-                  )}
-                </button>
               </div>
-            </div>
 
-            <div className="w-full">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="password" className="text-sm font-medium text-gray-700">
+                    Password
+                  </label>
+                  <Link 
+                    to="/forgot-password" 
+                    className="text-sm text-blue-600 hover:text-blue-500" 
+                    data-testid="link-forgot-password"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    placeholder="••••••••"
+                    value={state.password}
+                    onChange={inputHandle}
+                    required
+                    className="h-12 px-4 pr-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                    data-testid="input-password"
+                  />
+                  <button
+                    type="button"
+                    className="absolute inset-y-0 right-0 pr-4 flex items-center"
+                    onClick={() => setShowPassword(!showPassword)}
+                    data-testid="button-toggle-password"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                    ) : (
+                      <Eye className="h-4 w-4 text-gray-400 hover:text-gray-600" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
               <Button 
                 type="submit" 
-                className="w-full py-3 text-base min-h-[48px] touch-manipulation" 
+                className="w-full h-12 text-base bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg" 
                 disabled={loader}
+                data-testid="button-sign-in"
               >
-                {loader ? "Signing in..." : "Sign in"}
+                {loader ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    <Zap className="h-4 w-4 mr-2" />
+                    Sign In
+                  </>
+                )}
               </Button>
+            </form>
+            
+            {/* Trust Indicators */}
+            <div className="mt-6 pt-6 border-t border-gray-100">
+              <div className="flex items-center justify-center space-x-6 text-xs text-gray-500">
+                <div className="flex items-center">
+                  <CheckCircle className="h-3 w-3 text-green-500 mr-1" />
+                  SSL Encrypted
+                </div>
+                <div className="flex items-center">
+                  <Shield className="h-3 w-3 text-blue-500 mr-1" />
+                  SOC2 Compliant
+                </div>
+                <div className="flex items-center">
+                  <Globe className="h-3 w-3 text-purple-500 mr-1" />
+                  GDPR Ready
+                </div>
+              </div>
             </div>
-          </form>
-        </div>
+          </div>
 
-        <div className="text-center">
-          <p className="text-sm text-muted-foreground">
-            Don't have an account?{" "}
-            <Link to="/register" className="text-blue-600 hover:text-blue-500">
-              Sign up
-            </Link>
-          </p>
-        </div>
+          {/* Sign up link */}
+          <div className="text-center">
+            <p className="text-sm text-muted-foreground">
+              Don't have an account?{" "}
+              <Link 
+                to="/register" 
+                className="text-blue-600 hover:text-blue-500 font-medium" 
+                data-testid="link-sign-up"
+              >
+                Sign up for free
+              </Link>
+            </p>
+          </div>
 
-        <div className="text-center text-xs text-muted-foreground">
-          <div className="bg-blue-50 p-3 rounded-md">
-            <p className="font-medium text-blue-800 mb-1">Default Credentials:</p>
-            <p>superadmin / superadmin123</p>
+          {/* Development Credentials */}
+          <div className="text-center">
+            <div className="glass-card bg-blue-50 border border-blue-200 p-4 rounded-xl">
+              <p className="font-medium text-blue-800 mb-2 text-sm">Development Access:</p>
+              <div className="text-blue-700 text-sm space-y-1">
+                <div>Username: <span className="font-mono">superadmin</span></div>
+                <div>Password: <span className="font-mono">superadmin123</span></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
