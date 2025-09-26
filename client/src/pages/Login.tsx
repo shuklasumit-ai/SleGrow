@@ -308,10 +308,10 @@ export default function Login() {
               </div>
               
               {/* Customer Testimonial */}
-              <div className="glass-card p-4">
+              <div className="bg-white/10 backdrop-blur-md border border-blue-200/30 rounded-xl p-4">
                 <div className="flex items-center gap-1 mb-2">
                   {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-3 w-3 text-yellow-400 fill-current" />
+                    <Star key={i} className="h-3 w-3 text-blue-300 fill-current" />
                   ))}
                 </div>
                 <p className="text-white/90 text-sm mb-2">
