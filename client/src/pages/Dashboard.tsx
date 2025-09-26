@@ -88,6 +88,16 @@ export default function Dashboard() {
     setShowAdvancedFind(true);
   };
 
+  const handleAdvancedFindClose = () => {
+    setShowAdvancedFind(false);
+  };
+
+  const handleAdvancedFindSearch = (entityType: string, groups: any[]) => {
+    // Close the dialog and navigate to the appropriate results page
+    setShowAdvancedFind(false);
+    // The AdvancedFind component handles the search and navigation internally
+  };
+
   const handleViewReports = () => {
     setLocation('/reports');
   };
@@ -214,7 +224,11 @@ export default function Dashboard() {
       </div>
       
       {/* Advanced Find Dialog */}
-      <AdvancedFind open={showAdvancedFind} onOpenChange={setShowAdvancedFind} />
+      <AdvancedFind 
+        isOpen={showAdvancedFind} 
+        onClose={handleAdvancedFindClose}
+        onSearch={handleAdvancedFindSearch}
+      />
     </AppLayout>
   );
 }
