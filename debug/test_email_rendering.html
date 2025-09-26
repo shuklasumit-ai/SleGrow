@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Email Thread Test</title>
+    <style>
+        .thread-separator {
+            margin: 24px 0;
+            padding-top: 16px;
+            border-top: 2px solid #d1d5db;
+        }
+        .thread-header {
+            color: #6b7280;
+            font-size: 14px;
+            background-color: #f9fafb;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+        .thread-content {
+            white-space: pre-wrap;
+            color: #374151;
+        }
+    </style>
+</head>
+<body>
+    <h1>Email Thread Separator Test</h1>
+    <div id="email-content"></div>
+    
+    <script>
+        // Simulate the email content with thread separators
+        const emailContent = `Dear Mr Ashok
+Thank you for your interest in Maths Lab and Kits.
+
+Here are the components agreed during the discussion.
+
+Thanks
+Nancy D
+
+
+---THREAD_SEPARATOR---
+
+From: Nancy D | SM <nancyd@smopl.biz>
+Date: Monday, 21 July 2025 at 12:45 PM
+To: Ashok Bhattacharya <ashok@iq-qiwork.com>
+Subject: Re: Demo Request – ScholarsMerit Platform
+
+Previous email content here.
+
+
+---THREAD_SEPARATOR---
+
+From: Ashok Bhattacharya <ashok@iq-qiwork.com>
+Date: Monday, 21 July 2025 at 12:43 PM
+To: Nancy D | SM <nancyd@smopl.biz>
+Subject: Re: Demo Request – ScholarsMerit Platform
+
+Another previous email.`;
+
+        function formatEmailThreadContent(content) {
+            const parts = content.split('---THREAD_SEPARATOR---');
+            console.log('Thread parts found:', parts.length);
+            
+            let html = '';
+            parts.forEach((part, index) => {
+                const trimmedPart = part.trim();
+                if (!trimmedPart) return;
+                
+                const hasEmailHeaders = /From: [^\n]+\nDate: [^\n]+\nTo: [^\n]+/i.test(trimmedPart);
+                
+                if (index === 0) {
+                    html += `<div class="thread-content">${trimmedPart}</div>`;
+                } else {
+                    html += `
+                        <div class="thread-separator">
+                            <div class="thread-header">
+                                <div style="font-weight: 600; color: #374151; margin-bottom: 4px;">📧 Previous Email in Thread</div>
+                                ${hasEmailHeaders ? 'Email headers detected' : 'No email headers detected'}
+                            </div>
+                            <div class="thread-content">${trimmedPart}</div>
+                        </div>
+                    `;
+                }
+            });
+            
+            return html;
+        }
+        
+        document.getElementById('email-content').innerHTML = formatEmailThreadContent(emailContent);
+    </script>
+</body>
+</html>

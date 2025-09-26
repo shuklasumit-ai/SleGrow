@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Dropdown Input</title>
+    <style>
+        textarea {
+            width: 300px;
+            height: 100px;
+            margin: 10px;
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+        .result {
+            margin: 10px;
+            padding: 10px;
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <h2>Debug Dropdown Input Test</h2>
+    <p>Type comma-separated values in the textarea below:</p>
+    
+    <textarea id="optionsInput" placeholder="Option 1, Option 2, Option 3"></textarea>
+    
+    <div class="result">
+        <strong>Current value:</strong> <span id="currentValue"></span>
+    </div>
+    
+    <div class="result">
+        <strong>Parsed options:</strong> <span id="parsedOptions"></span>
+    </div>
+    
+    <script>
+        const textarea = document.getElementById('optionsInput');
+        const currentValue = document.getElementById('currentValue');
+        const parsedOptions = document.getElementById('parsedOptions');
+        
+        function handleOptionsChange(value) {
+            const options = value.split(',').map(opt => opt.trim()).filter(opt => opt);
+            return options;
+        }
+        
+        textarea.addEventListener('input', function(e) {
+            const value = e.target.value;
+            currentValue.textContent = JSON.stringify(value);
+            
+            const options = handleOptionsChange(value);
+            parsedOptions.textContent = JSON.stringify(options);
+        });
+        
+        // Test if comma and space input works
+        console.log('Testing comma input...');
+        textarea.value = 'Option 1, Option 2, Option 3';
+        textarea.dispatchEvent(new Event('input'));
+    </script>
+</body>
+</html>

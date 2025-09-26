@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Thread Separator Debug</title>
+</head>
+<body>
+    <script>
+        // Test the thread separator splitting logic
+        const testContent = `Dear Mr Ashok
+Thank you for your interest in Maths Lab and Kits.
+
+---THREAD_SEPARATOR---
+
+From: Nancy D | SM <nancyd@smopl.biz>
+Date: Monday, 21 July 2025 at 12:45 PM
+To: Ashok Bhattacharya <ashok@iq-qiwork.com>
+Subject: Re: Demo Request – ScholarsMerit Platform
+
+Test content here`;
+
+        console.log('Original content:', testContent);
+        const parts = testContent.split('---THREAD_SEPARATOR---');
+        console.log('Split parts:', parts.length);
+        parts.forEach((part, index) => {
+            console.log(`Part ${index}:`, part.trim());
+        });
+    </script>
+</body>
+</html>

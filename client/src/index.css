@@ -1,0 +1,175 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 222 47% 11%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+
+    --accent: 24 100% 50%;
+    --accent-foreground: 222 47% 11%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 222 47% 11%;
+
+    --radius: 0.5rem;
+
+    /* Brand colors */
+    --brand-blue: 214 95% 45%;
+    --brand-orange: 24 100% 50%;
+    --brand-grey: 215 16% 47%;
+    --delete-red: 356 86% 35%; /* #ab050c */
+
+    --sidebar-background: 222 47% 11%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 24 100% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 215 25% 27%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217 33% 17%;
+    --sidebar-ring: 24 100% 50%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground text-xs;
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* Enterprise typography scale - professional 12pt/14pt sizes */
+  h1, h2, h3, h4, h5, h6 { 
+    @apply text-sm font-semibold;
+    line-height: 1.4;
+  }
+  
+  /* Card titles should use heading size */
+  .card-title {
+    @apply text-sm font-semibold;
+  }
+
+  /* Line clamp utilities for text truncation */
+  .line-clamp-1 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    overflow: hidden;
+  }
+
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  /* Global delete icon standardization */
+  .delete-icon,
+  .text-delete,
+  .delete-button {
+    color: #ab050c !important;
+  }
+  
+  .delete-button:hover {
+    color: #8b0408 !important;
+  }
+
+  /* Fix modal form label spacing to prevent overlapping */
+  [role="dialog"] label {
+    @apply mb-2 block;
+    margin-bottom: 8px !important;
+  }
+
+  /* Ensure form fields have proper spacing from labels */
+  [role="dialog"] .form-field {
+    @apply mb-4;
+  }
+
+  [role="dialog"] select,
+  [role="dialog"] input,
+  [role="dialog"] textarea {
+    @apply mt-1;
+    margin-top: 4px !important;
+  }
+
+  /* Fix Select component label spacing specifically */
+  [role="dialog"] [data-radix-select-trigger] {
+    @apply mt-1;
+    margin-top: 6px !important;
+  }
+
+  /* Force smaller text sizes for enterprise UI */
+  .text-lg { @apply text-sm !important; }
+  .text-xl { @apply text-sm !important; }
+  .text-2xl { @apply text-sm !important; }
+  .text-3xl { @apply text-sm !important; }
+  .text-4xl { @apply text-sm !important; }
+  
+  /* Keep text-base reasonable */
+  .text-base { @apply text-xs !important; }
+
+  /* Custom utility classes */
+  .card-shadow {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+  
+  .lead-status-new {
+    @apply bg-blue-100 text-blue-800;
+  }
+  
+  .lead-status-contacted {
+    @apply bg-purple-100 text-purple-800;
+  }
+  
+  .lead-status-demo {
+    @apply bg-yellow-100 text-yellow-800;
+  }
+  
+  .lead-status-proposal {
+    @apply bg-orange-100 text-orange-800;
+  }
+  
+  .lead-status-negotiation {
+    @apply bg-pink-100 text-pink-800;
+  }
+  
+  .lead-status-won {
+    @apply bg-green-100 text-green-800;
+  }
+  
+  .lead-status-lost {
+    @apply bg-red-100 text-red-800;
+  }
+}

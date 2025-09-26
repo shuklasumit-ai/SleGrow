@@ -1,0 +1,1631 @@
+import { 
+  users, type User, type InsertUser, 
+  departments, type Department, type InsertDepartment,
+  userInvitations, type UserInvitation, type InsertUserInvitation,
+  teams, type Team, type InsertTeam,
+  teamMemberships, type TeamMembership, type InsertTeamMembership,
+  teamMembershipLogs, type TeamMembershipLog, type InsertTeamMembershipLog,
+  type LeadForm, type InsertLeadForm, 
+  type Lead, type InsertLead, 
+  leadForms, leads,
+  domains, type Domain, type InsertDomain,
+  emailProviders, type EmailProvider, type InsertEmailProvider,
+  emailAccounts, type EmailAccount, type InsertEmailAccount,
+  auditLogs, type AuditLog, type InsertAuditLog,
+  accounts, type Account, type InsertAccount, type UpdateAccount,
+  contacts, type Contact, type InsertContact,
+  opportunities, type Opportunity, type InsertOpportunity,
+  accountActivities, type AccountActivity, type InsertAccountActivity
+} from "@shared/schema";
+import { db, pool } from "./db";
+import { eq, and, or, desc, lt } from "drizzle-orm";
+import { hashPassword, verifyPassword } from "./utils/auth";
+import { encryptCredentials, decryptCredentials, isEncrypted } from "./utils/encryption";
+
+// Audit logging helper
+class AuditLogger {
+  // Sensitive fields that should be masked in audit logs
+  private static sensitiveFields = [
+    'password', 'pass', 'credentials', 'token', 'secret', 'key', 'auth',
+    'clientSecret', 'refreshToken', 'accessToken', 'apiKey'
+  ];
+
+  // Mask sensitive data in objects
+  public static maskSensitiveData(obj: any): any {
+    if (!obj || typeof obj !== 'object') return obj;
+    
+    const masked = { ...obj };
+    
+    for (const [key, value] of Object.entries(masked)) {
+      const isFieldSensitive = this.sensitiveFields.some(field => 
+        key.toLowerCase().includes(field.toLowerCase())
+      );
+      
+      if (isFieldSensitive) {
+        masked[key] = '***MASKED***';
+      } else if (typeof value === 'object' && value !== null) {
+        masked[key] = this.maskSensitiveData(value);
+      }
+    }
+    
+    return masked;
+  }
+
+  static async log(
+    userId: number | null,
+    action: string,
+    entity: string,
+    entityId?: string,
+    details?: any,
+    oldValues?: any,
+    newValues?: any,
+    ipAddress?: string,
+    userAgent?: string
+  ) {
+    try {
+      const auditEntry: InsertAuditLog = {
+        userId,
+        action,
+        entity,
+        entityId,
+        details: this.maskSensitiveData(details),
+        oldValues: this.maskSensitiveData(oldValues),
+        newValues: this.maskSensitiveData(newValues),
+        ipAddress,
+        userAgent,
+        isArchived: false,
+      };
+      
+      await db.insert(auditLogs).values(auditEntry);
+    } catch (error) {
+      console.error('Failed to create audit log:', error);
+    }
+  }
+}
+
+// modify the interface with any CRUD methods
+// you might need
+
+export interface IStorage {
+  // User operations
+  getUser(id: number): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, user: Partial<InsertUser>): Promise<User | undefined>;
+  deleteUser(id: number): Promise<boolean>;
+  verifyUserPassword(identifier: string, password: string): Promise<User | null>;
+  getUserCount(): Promise<number>;
+  getUsers(): Promise<User[]>;
+  getUsersWithDetails(): Promise<(User & { department?: Department; manager?: User; createdByUser?: User })[]>;
+  inviteUser(invitation: InsertUserInvitation): Promise<UserInvitation>;
+  acceptInvitation(token: string, profileData: any): Promise<User | null>;
+  approveUser(userId: number, adminId: number): Promise<User | undefined>;
+  deactivateUser(userId: number): Promise<User | undefined>;
+  activateUser(userId: number): Promise<User | undefined>;
+  resetUserPassword(userId: number, newPassword: string): Promise<boolean>;
+  updateUserProfile(userId: number, profileData: any): Promise<User | undefined>;
+
+  // Department operations
+  getDepartments(): Promise<Department[]>;
+  getDepartment(id: number): Promise<Department | undefined>;
+  createDepartment(department: InsertDepartment): Promise<Department>;
+  updateDepartment(id: number, department: Partial<InsertDepartment>): Promise<Department | undefined>;
+  deleteDepartment(id: number): Promise<boolean>;
+
+  // User Invitation operations
+  getUserInvitations(): Promise<UserInvitation[]>;
+  getUserInvitation(token: string): Promise<UserInvitation | undefined>;
+  getUserInvitationById(id: number): Promise<UserInvitation | undefined>;
+  updateUserInvitation(id: number, invitation: Partial<InsertUserInvitation>): Promise<UserInvitation | undefined>;
+  expireInvitation(id: number): Promise<boolean>;
+  
+  // Lead Forms
+  getLeadForms(): Promise<LeadForm[]>;
+  getLeadForm(id: number): Promise<LeadForm | undefined>;
+  createLeadForm(form: InsertLeadForm): Promise<LeadForm>;
+  updateLeadForm(id: number, form: Partial<InsertLeadForm>): Promise<LeadForm | undefined>;
+  deleteLeadForm(id: number): Promise<boolean>;
+  
+  // Leads
+  getLeads(): Promise<Lead[]>;
+  getLead(id: number): Promise<Lead | undefined>;
+  createLead(lead: InsertLead): Promise<Lead>;
+  updateLead(id: number, lead: Partial<InsertLead>): Promise<Lead | undefined>;
+  deleteLead(id: number): Promise<boolean>;
+
+  // Domain operations
+  getDomains(): Promise<Domain[]>;
+  getDomain(id: number): Promise<Domain | undefined>;
+  getDomainByName(domain: string): Promise<Domain | undefined>;
+  createDomain(domain: InsertDomain): Promise<Domain>;
+  updateDomain(id: number, domain: Partial<InsertDomain>): Promise<Domain | undefined>;
+  deactivateDomain(id: number): Promise<boolean>;
+
+  // Email Provider operations
+  getEmailProviders(): Promise<EmailProvider[]>;
+  getEmailProvider(id: number): Promise<EmailProvider | undefined>;
+  createEmailProvider(provider: InsertEmailProvider): Promise<EmailProvider>;
+  updateEmailProvider(id: number, provider: Partial<InsertEmailProvider>): Promise<EmailProvider | undefined>;
+  deleteEmailProvider(id: number): Promise<boolean>;
+
+  // Email Account operations
+  getEmailAccounts(): Promise<EmailAccount[]>;
+  getEmailAccount(id: number): Promise<EmailAccount | undefined>;
+  getEmailAccountsByProvider(providerId: number): Promise<EmailAccount[]>;
+  getEmailAccountsByDomain(domainId: number): Promise<EmailAccount[]>;
+  createEmailAccount(account: InsertEmailAccount): Promise<EmailAccount>;
+  updateEmailAccount(id: number, account: Partial<InsertEmailAccount>): Promise<EmailAccount | undefined>;
+  deleteEmailAccount(id: number): Promise<boolean>;
+
+  // Audit Log operations
+  getAuditLogs(limit?: number, offset?: number): Promise<AuditLog[]>;
+  getAuditLogsByEntity(entity: string, entityId?: string): Promise<AuditLog[]>;
+  getAuditLogsByUser(userId: number): Promise<AuditLog[]>;
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
+  archiveAuditLogs(ids: number[]): Promise<boolean>;
+  getArchivedAuditLogs(): Promise<AuditLog[]>;
+
+  // Account operations
+  getAccounts(): Promise<Account[]>;
+  getAccount(id: number): Promise<Account | undefined>;
+  createAccount(account: InsertAccount): Promise<Account>;
+  updateAccount(id: number, account: UpdateAccount): Promise<Account | undefined>;
+  deleteAccount(id: number): Promise<boolean>;
+  getAccountsByManager(managerId: number): Promise<Account[]>;
+  getCompleteAccountData(accountId: number): Promise<{
+    account: Account | null;
+    contacts: Contact[];
+    opportunities: Opportunity[];
+    activities: AccountActivity[];
+  }>;
+
+  // Contact operations
+  getContacts(): Promise<Contact[]>;
+  getContact(id: number): Promise<Contact | undefined>;
+  getContactsByAccount(accountId: number): Promise<Contact[]>;
+  createContact(contact: InsertContact): Promise<Contact>;
+  updateContact(id: number, contact: Partial<InsertContact>): Promise<Contact | undefined>;
+  deleteContact(id: number): Promise<boolean>;
+
+  // Opportunity operations
+  getOpportunities(): Promise<Opportunity[]>;
+  getOpportunity(id: number): Promise<Opportunity | undefined>;
+  getOpportunitiesByAccount(accountId: number): Promise<Opportunity[]>;
+  createOpportunity(opportunity: InsertOpportunity): Promise<Opportunity>;
+  updateOpportunity(id: number, opportunity: Partial<InsertOpportunity>): Promise<Opportunity | undefined>;
+  deleteOpportunity(id: number): Promise<boolean>;
+
+  // Account Activity operations
+  getAccountActivities(): Promise<AccountActivity[]>;
+  getAccountActivity(id: number): Promise<AccountActivity | undefined>;
+  getAccountActivitiesByAccount(accountId: number): Promise<AccountActivity[]>;
+  createAccountActivity(activity: InsertAccountActivity): Promise<AccountActivity>;
+  updateAccountActivity(id: number, activity: Partial<InsertAccountActivity>): Promise<AccountActivity | undefined>;
+  deleteAccountActivity(id: number): Promise<boolean>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // High-performance raw SQL queries to bypass ORM overhead
+  private async executeRawQuery(query: string, params: any[]): Promise<any[]> {
+    const client = await pool.connect();
+    try {
+      const result = await client.query(query, params);
+      return result.rows;
+    } finally {
+      client.release();
+    }
+  }
+
+  // Ultra-fast single query that joins all related data in one database call
+  async getCompleteAccountData(accountId: number): Promise<{
+    account: Account | null;
+    contacts: Contact[];
+    opportunities: Opportunity[];
+    activities: AccountActivity[];
+  }> {
+    const start = performance.now();
+    
+    // Use a single query with LEFT JOINs to get all data in one database round trip
+    const result = await this.executeRawQuery(`
+      SELECT 
+        a.id as account_id,
+        a.account_name, a.account_type, a.account_stage, a.website, 
+        a.head_office_phone, a.corporate_email, a.industry, a.company_size, 
+        a.annual_revenue, a.currency, a.country, a.region, a.city, a.is_active,
+        a.created_at as account_created_at, a.updated_at as account_updated_at,
+        
+        c.id as contact_id, c.first_name, c.last_name, c.email as contact_email, 
+        c.phone as contact_phone, c.title, c.is_primary, c.is_active as contact_active,
+        c.created_at as contact_created_at, c.updated_at as contact_updated_at,
+        
+        o.id as opportunity_id, o.name as opportunity_name, o.value as opportunity_value,
+        o.stage as opportunity_stage, o.probability, o.expected_close_date, 
+        o.description as opportunity_description,
+        o.created_at as opportunity_created_at, o.updated_at as opportunity_updated_at,
+        
+        act.id as activity_id, act.activity_type, act.subject, act.description as activity_description,
+        act.created_at as activity_created_at
+      FROM accounts a
+      LEFT JOIN contacts c ON a.id = c.account_id AND c.is_active = true
+      LEFT JOIN opportunities o ON a.id = o.account_id 
+      LEFT JOIN account_activities act ON a.id = act.account_id
+      WHERE a.id = $1 AND a.is_active = true
+      ORDER BY c.created_at DESC, o.created_at DESC, act.created_at DESC
+      LIMIT 1000
+    `, [accountId]);
+    
+    const end = performance.now();
+    console.log(`getCompleteAccountData(${accountId}) SINGLE QUERY took ${end - start}ms`);
+    
+    if (!result.length) {
+      return {
+        account: null,
+        contacts: [],
+        opportunities: [],
+        activities: []
+      };
+    }
+    
+    // Parse the joined data
+    const account = {
+      id: result[0].account_id,
+      accountName: result[0].account_name,
+      accountType: result[0].account_type,
+      accountStage: result[0].account_stage,
+      website: result[0].website,
+      headOfficePhone: result[0].head_office_phone,
+      corporateEmail: result[0].corporate_email,
+      industry: result[0].industry,
+      companySize: result[0].company_size,
+      annualRevenue: result[0].annual_revenue,
+      currency: result[0].currency,
+      country: result[0].country,
+      region: result[0].region,
+      city: result[0].city,
+      isActive: result[0].is_active,
+      createdAt: result[0].account_created_at,
+      updatedAt: result[0].account_updated_at
+    } as Account;
+    
+    // Extract unique contacts
+    const contactsMap = new Map<number, Contact>();
+    const opportunitiesMap = new Map<number, Opportunity>();
+    const activitiesMap = new Map<number, AccountActivity>();
+    
+    for (const row of result) {
+      if (row.contact_id && !contactsMap.has(row.contact_id)) {
+        contactsMap.set(row.contact_id, {
+          id: row.contact_id,
+          accountId: row.account_id,
+          firstName: row.first_name,
+          lastName: row.last_name,
+          email: row.contact_email,
+          phone: row.contact_phone,
+          title: row.title,
+          isPrimary: row.is_primary,
+          isActive: row.contact_active,
+          createdAt: row.contact_created_at,
+          updatedAt: row.contact_updated_at
+        } as Contact);
+      }
+      
+      if (row.opportunity_id && !opportunitiesMap.has(row.opportunity_id)) {
+        opportunitiesMap.set(row.opportunity_id, {
+          id: row.opportunity_id,
+          accountId: row.account_id,
+          name: row.opportunity_name,
+          value: row.opportunity_value,
+          stage: row.opportunity_stage,
+          probability: row.probability,
+          expectedCloseDate: row.expected_close_date,
+          description: row.opportunity_description,
+          createdAt: row.opportunity_created_at,
+          updatedAt: row.opportunity_updated_at
+        } as Opportunity);
+      }
+      
+      if (row.activity_id && !activitiesMap.has(row.activity_id)) {
+        activitiesMap.set(row.activity_id, {
+          id: row.activity_id,
+          accountId: row.account_id,
+          activityType: row.activity_type,
+          subject: row.subject,
+          description: row.activity_description,
+          createdAt: row.activity_created_at
+        } as AccountActivity);
+      }
+    }
+    
+    return {
+      account,
+      contacts: Array.from(contactsMap.values()),
+      opportunities: Array.from(opportunitiesMap.values()),
+      activities: Array.from(activitiesMap.values())
+    };
+  }
+  // User operations
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    // Hash the password before storing (if password is provided)
+    let userWithHashedPassword = { ...insertUser };
+    if (insertUser.password) {
+      const hashedPassword = await hashPassword(insertUser.password);
+      userWithHashedPassword = { ...insertUser, password: hashedPassword };
+    }
+    
+    const [user] = await db.insert(users).values(userWithHashedPassword).returning();
+    return user;
+  }
+
+  async updateUser(id: number, userData: Partial<InsertUser>): Promise<User | undefined> {
+    // Hash password if provided
+    let updateData = { ...userData };
+    if (userData.password) {
+      const hashedPassword = await hashPassword(userData.password);
+      updateData = { ...userData, password: hashedPassword };
+    }
+    
+    const [user] = await db.update(users)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    
+    return user || undefined;
+  }
+
+  async deleteUser(id: number): Promise<boolean> {
+    const result = await db.delete(users).where(eq(users.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async getUsersWithDetails(): Promise<(User & { department?: Department; manager?: User; createdByUser?: User })[]> {
+    try {
+      console.log('Fetching users with details...');
+      
+      // Let's start with just basic users first
+      const allUsers = await this.getUsers();
+      console.log('Found users:', allUsers.length);
+      
+      // Remove passwords and return simple user list first
+      const result = allUsers.map(user => {
+        const { password, ...userWithoutPassword } = user;
+        return {
+          ...userWithoutPassword,
+          department: undefined,
+          manager: undefined,
+          createdByUser: undefined
+        } as any;
+      });
+      
+      console.log('Returning users:', result.length);
+      return result;
+    } catch (error) {
+      console.error('Error in getUsersWithDetails:', error);
+      throw error;
+    }
+  }
+
+  async verifyUserPassword(identifier: string, password: string): Promise<User | null> {
+    // Try to find user by username or email
+    const [user] = await db.select().from(users).where(
+      or(
+        eq(users.username, identifier),
+        eq(users.email, identifier)
+      )
+    );
+
+    if (!user || !user.password) {
+      return null;
+    }
+
+    // Verify password
+    const isPasswordValid = await verifyPassword(password, user.password);
+    
+    if (!isPasswordValid) {
+      return null;
+    }
+
+    // Update last login
+    await db.update(users)
+      .set({ lastLogin: new Date() })
+      .where(eq(users.id, user.id));
+
+    return user;
+  }
+
+  // User Management Methods
+  async inviteUser(invitation: InsertUserInvitation): Promise<UserInvitation> {
+    const [invitationRecord] = await db.insert(userInvitations).values(invitation).returning();
+    return invitationRecord;
+  }
+
+  async acceptInvitation(token: string, profileData: any): Promise<User | null> {
+    // Find the invitation
+    const [invitation] = await db.select().from(userInvitations)
+      .where(and(
+        eq(userInvitations.invitationToken, token),
+        eq(userInvitations.status, 'pending')
+      ));
+
+    if (!invitation || invitation.expiresAt < new Date()) {
+      return null;
+    }
+
+    // Create user with profile data
+    const userData = {
+      email: invitation.email,
+      role: invitation.role,
+      firstName: profileData.firstName || invitation.firstName,
+      lastName: profileData.lastName || invitation.lastName,
+      phone: profileData.phone,
+      profilePhoto: profileData.profilePhoto,
+      departmentId: profileData.departmentId || invitation.departmentId,
+      managerId: invitation.managerId,
+      password: profileData.password,
+      status: 'pending_approval',
+      isActive: false,
+      emailVerified: true,
+      invitationAcceptedAt: new Date(),
+      profileCompletedAt: new Date(),
+      createdBy: invitation.invitedBy,
+    };
+
+    const [user] = await db.insert(users).values(userData).returning();
+
+    // Update invitation status
+    await db.update(userInvitations)
+      .set({ status: 'accepted', acceptedAt: new Date() })
+      .where(eq(userInvitations.id, invitation.id));
+
+    return user;
+  }
+
+  async approveUser(userId: number, adminId: number): Promise<User | undefined> {
+    const [user] = await db.update(users)
+      .set({
+        status: 'active',
+        isActive: true,
+        adminApprovedAt: new Date(),
+        adminApprovedBy: adminId,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    return user || undefined;
+  }
+
+  async deactivateUser(userId: number): Promise<User | undefined> {
+    const [user] = await db.update(users)
+      .set({
+        status: 'inactive',
+        isActive: false,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    return user || undefined;
+  }
+
+  async activateUser(userId: number): Promise<User | undefined> {
+    const [user] = await db.update(users)
+      .set({
+        status: 'active',
+        isActive: true,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId))
+      .returning();
+
+    return user || undefined;
+  }
+
+  async resetUserPassword(userId: number, newPassword: string): Promise<boolean> {
+    const hashedPassword = await hashPassword(newPassword);
+    const result = await db.update(users)
+      .set({
+        password: hashedPassword,
+        passwordResetToken: null,
+        passwordResetExpires: null,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+
+    return result.rowCount > 0;
+  }
+
+  async updateUserProfile(userId: number, profileData: any): Promise<User | undefined> {
+    let updateData = { ...profileData, updatedAt: new Date() };
+    
+    // Hash password if provided
+    if (profileData.password) {
+      const hashedPassword = await hashPassword(profileData.password);
+      updateData = { ...updateData, password: hashedPassword };
+    }
+
+    const [user] = await db.update(users)
+      .set(updateData)
+      .where(eq(users.id, userId))
+      .returning();
+
+    return user || undefined;
+  }
+
+  async getUserCount(): Promise<number> {
+    const result = await db.select().from(users);
+    return result.length;
+  }
+
+  // Department operations
+  async getDepartments(): Promise<Department[]> {
+    return await db.select().from(departments).where(eq(departments.isActive, true));
+  }
+
+  async getDepartment(id: number): Promise<Department | undefined> {
+    const [dept] = await db.select().from(departments).where(eq(departments.id, id));
+    return dept || undefined;
+  }
+
+  async createDepartment(department: InsertDepartment): Promise<Department> {
+    const [dept] = await db.insert(departments).values(department).returning();
+    return dept;
+  }
+
+  async updateDepartment(id: number, department: Partial<InsertDepartment>): Promise<Department | undefined> {
+    const [dept] = await db.update(departments)
+      .set(department)
+      .where(eq(departments.id, id))
+      .returning();
+    return dept || undefined;
+  }
+
+  async deleteDepartment(id: number): Promise<boolean> {
+    // Soft delete by setting isActive to false
+    const result = await db.update(departments)
+      .set({ isActive: false })
+      .where(eq(departments.id, id));
+    return result.rowCount > 0;
+  }
+
+  // User Invitation operations
+  async getUserInvitations(): Promise<UserInvitation[]> {
+    return await db.select().from(userInvitations).orderBy(desc(userInvitations.createdAt));
+  }
+
+  async getUserInvitation(token: string): Promise<UserInvitation | undefined> {
+    const [invitation] = await db.select().from(userInvitations)
+      .where(eq(userInvitations.invitationToken, token));
+    return invitation || undefined;
+  }
+
+  async getUserInvitationById(id: number): Promise<UserInvitation | undefined> {
+    const [invitation] = await db.select().from(userInvitations)
+      .where(eq(userInvitations.id, id));
+    return invitation || undefined;
+  }
+
+  async updateUserInvitation(id: number, invitation: Partial<InsertUserInvitation>): Promise<UserInvitation | undefined> {
+    const [updated] = await db.update(userInvitations)
+      .set(invitation)
+      .where(eq(userInvitations.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  async expireInvitation(id: number): Promise<boolean> {
+    const result = await db.update(userInvitations)
+      .set({ status: 'expired' })
+      .where(eq(userInvitations.id, id));
+    return result.rowCount > 0;
+  }
+
+  async resendInvitation(id: number, newToken: string, newExpiresAt: Date): Promise<UserInvitation | null> {
+    try {
+      const [invitation] = await db
+        .update(userInvitations)
+        .set({ 
+          invitationToken: newToken,
+          expiresAt: newExpiresAt,
+          status: 'pending' // Reset to pending if it was expired
+        })
+        .where(eq(userInvitations.id, id))
+        .returning();
+      
+      return invitation || null;
+    } catch (error) {
+      console.error('Error resending invitation:', error);
+      return null;
+    }
+  }
+
+  async cancelInvitation(id: number): Promise<boolean> {
+    try {
+      // Delete the invitation instead of updating status
+      const result = await db
+        .delete(userInvitations)
+        .where(eq(userInvitations.id, id));
+      
+      return result.rowCount > 0;
+    } catch (error) {
+      console.error('Error cancelling invitation:', error);
+      return false;
+    }
+  }
+
+  async cleanupExpiredInvitations(): Promise<number> {
+    try {
+      // Delete invitations that are expired for more than 7 days
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      
+      const result = await db
+        .delete(userInvitations)
+        .where(and(
+          eq(userInvitations.status, 'expired'),
+          lt(userInvitations.expiresAt, sevenDaysAgo)
+        ));
+      
+      return result.rowCount || 0;
+    } catch (error) {
+      console.error('Error cleaning up expired invitations:', error);
+      return 0;
+    }
+  }
+
+  async sendInvitationEmail(email: string, firstName: string, role: string, invitationUrl: string): Promise<{ success: boolean; message: string }> {
+    try {
+      // Get default email account and provider for invitations
+      const accounts = await this.getEmailAccounts();
+      const providers = await this.getEmailProviders();
+      
+      const defaultAccount = accounts.find(a => a.isActive && a.isDefault) || 
+                           accounts.find(a => a.isActive);
+      
+      if (!defaultAccount) {
+        return { success: false, message: 'No active email account found' };
+      }
+
+      const provider = providers.find(p => p.id === defaultAccount.providerId);
+      if (!provider) {
+        return { success: false, message: 'Email provider not found' };
+      }
+
+      // Get account with full credentials for sending
+      const accountForSending = await this.getEmailAccountForSending(defaultAccount.id);
+      if (!accountForSending) {
+        return { success: false, message: 'Failed to get email account credentials' };
+      }
+
+      // Create invitation email content
+      const emailContent = {
+        from: accountForSending.email,
+        to: email,
+        subject: 'Invitation to Join LeadNexus CRM',
+        html: `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <meta charset="utf-8">
+              <title>Invitation to Join LeadNexus CRM</title>
+              <style>
+                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background: #2563eb; color: white; padding: 20px; text-align: center; }
+                .content { padding: 30px 20px; background: #f9fafb; }
+                .button { 
+                  display: inline-block; 
+                  background: #2563eb; 
+                  color: white; 
+                  padding: 12px 24px; 
+                  text-decoration: none; 
+                  border-radius: 5px; 
+                  margin: 20px 0;
+                }
+                .footer { padding: 20px; text-align: center; font-size: 14px; color: #6b7280; }
+              </style>
+            </head>
+            <body>
+              <div class="container">
+                <div class="header">
+                  <h1>Welcome to LeadNexus CRM</h1>
+                </div>
+                <div class="content">
+                  <h2>Hello ${firstName},</h2>
+                  <p>You have been invited to join our LeadNexus CRM system as a <strong>${role.replace('_', ' ')}</strong>.</p>
+                  
+                  <p>To complete your registration and set up your profile, please click the button below:</p>
+                  
+                  <a href="${invitationUrl}" class="button">Accept Invitation</a>
+                  
+                  <p>Or copy and paste this link into your browser:</p>
+                  <p><a href="${invitationUrl}">${invitationUrl}</a></p>
+                  
+                  <p><strong>What's next?</strong></p>
+                  <ul>
+                    <li>Click the invitation link to access the registration form</li>
+                    <li>Complete your profile with personal details</li>
+                    <li>Set up your secure password</li>
+                    <li>Wait for admin approval to activate your account</li>
+                    <li>Start using LeadNexus CRM once approved!</li>
+                  </ul>
+                  
+                  <p>This invitation will expire in 3 days. If you have any questions, please contact your system administrator.</p>
+                </div>
+                <div class="footer">
+                  <p>© 2025 LeadNexus CRM. All rights reserved.</p>
+                  <p>This is an automated message. Please do not reply to this email.</p>
+                </div>
+              </div>
+            </body>
+          </html>
+        `,
+        text: `
+Welcome to LeadNexus CRM!
+
+Hello ${firstName},
+
+You have been invited to join our LeadNexus CRM system as a ${role.replace('_', ' ')}.
+
+To complete your registration, please visit: ${invitationUrl}
+
+What's next:
+1. Click the invitation link
+2. Complete your profile
+3. Set up your password  
+4. Wait for admin approval
+5. Start using the system!
+
+This invitation expires in 3 days.
+
+© 2025 LeadNexus CRM
+        `
+      };
+      
+      // Send invitation email using working email sender
+      const { sendEmail } = await import('./utils/emailSender');
+      
+      const emailResult = await sendEmail(accountForSending, provider, emailContent);
+      
+      return {
+        success: emailResult.success,
+        message: emailResult.success ? 'Invitation email sent successfully' : emailResult.error || 'Failed to send email'
+      };
+    } catch (error) {
+      console.error('Error sending invitation email:', error);
+      return { success: false, message: `Error sending email: ${error}` };
+    }
+  }
+
+  async getInvitation(id: number): Promise<UserInvitation | null> {
+    try {
+      const [invitation] = await db
+        .select()
+        .from(userInvitations)
+        .where(eq(userInvitations.id, id));
+      
+      return invitation || null;
+    } catch (error) {
+      console.error('Error getting invitation:', error);
+      return null;
+    }
+  }
+
+  // Lead Forms
+  async getLeadForms(): Promise<LeadForm[]> {
+    return await db.select().from(leadForms);
+  }
+
+  async getLeadForm(id: number): Promise<LeadForm | undefined> {
+    const [form] = await db.select().from(leadForms).where(eq(leadForms.id, id));
+    return form || undefined;
+  }
+
+  async createLeadForm(insertForm: InsertLeadForm): Promise<LeadForm> {
+    const [form] = await db.insert(leadForms).values(insertForm).returning();
+    return form;
+  }
+
+  async updateLeadForm(id: number, updates: Partial<InsertLeadForm>): Promise<LeadForm | undefined> {
+    const [form] = await db.update(leadForms).set(updates).where(eq(leadForms.id, id)).returning();
+    return form || undefined;
+  }
+
+  async deleteLeadForm(id: number): Promise<boolean> {
+    const result = await db.delete(leadForms).where(eq(leadForms.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Leads
+  async getLeads(): Promise<Lead[]> {
+    return await db.select().from(leads);
+  }
+
+  async getLead(id: number): Promise<Lead | undefined> {
+    const [lead] = await db.select().from(leads).where(eq(leads.id, id));
+    return lead || undefined;
+  }
+
+  async createLead(insertLead: InsertLead): Promise<Lead> {
+    const [lead] = await db.insert(leads).values(insertLead).returning();
+    
+    // If this lead was created from a form, increment submission count
+    if (insertLead.referrer) {
+      const formId = parseInt(insertLead.referrer);
+      if (!isNaN(formId)) {
+        const [form] = await db.select().from(leadForms).where(eq(leadForms.id, formId));
+        if (form) {
+          await db.update(leadForms)
+            .set({ submissions: (form.submissions || 0) + 1 })
+            .where(eq(leadForms.id, formId));
+        }
+      }
+    }
+    
+    return lead;
+  }
+
+  async updateLead(id: number, updates: Partial<InsertLead>): Promise<Lead | undefined> {
+    const [lead] = await db.update(leads).set(updates).where(eq(leads.id, id)).returning();
+    return lead || undefined;
+  }
+
+  async deleteLead(id: number): Promise<boolean> {
+    const result = await db.delete(leads).where(eq(leads.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Domain operations
+  async getDomains(): Promise<Domain[]> {
+    return await db.select().from(domains);
+  }
+
+  async getDomain(id: number): Promise<Domain | undefined> {
+    const [domain] = await db.select().from(domains).where(eq(domains.id, id));
+    return domain || undefined;
+  }
+
+  async getDomainByName(domainName: string): Promise<Domain | undefined> {
+    const [domain] = await db.select().from(domains).where(eq(domains.domain, domainName));
+    return domain || undefined;
+  }
+
+  async createDomain(insertDomain: InsertDomain): Promise<Domain> {
+    const [domain] = await db.insert(domains).values(insertDomain).returning();
+    return domain;
+  }
+
+  async updateDomain(id: number, updates: Partial<InsertDomain>): Promise<Domain | undefined> {
+    const [domain] = await db.update(domains).set(updates).where(eq(domains.id, id)).returning();
+    return domain || undefined;
+  }
+
+  async deactivateDomain(id: number): Promise<boolean> {
+    const result = await db.update(domains).set({ isActive: false }).where(eq(domains.id, id));
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Email Provider operations
+  async getEmailProviders(): Promise<EmailProvider[]> {
+    return await db.select().from(emailProviders);
+  }
+
+  async getEmailProvider(id: number): Promise<EmailProvider | undefined> {
+    const [provider] = await db.select().from(emailProviders).where(eq(emailProviders.id, id));
+    return provider || undefined;
+  }
+
+  async createEmailProvider(insertProvider: InsertEmailProvider): Promise<EmailProvider> {
+    const [provider] = await db.insert(emailProviders).values(insertProvider).returning();
+    
+    await AuditLogger.log(
+      provider.createdBy || 1,
+      'create',
+      'email_provider',
+      provider.id.toString(),
+      { name: provider.name, type: provider.type },
+      null,
+      provider
+    );
+    
+    return provider;
+  }
+
+  async updateEmailProvider(id: number, updates: Partial<InsertEmailProvider>): Promise<EmailProvider | undefined> {
+    // Get old values for audit logging
+    const oldProvider = await this.getEmailProvider(id);
+    const [provider] = await db.update(emailProviders).set(updates).where(eq(emailProviders.id, id)).returning();
+    
+    if (provider && oldProvider) {
+      await AuditLogger.log(
+        1, // TODO: Get from request context
+        'update',
+        'email_provider',
+        id.toString(),
+        { updatedFields: Object.keys(updates) },
+        oldProvider,
+        provider
+      );
+    }
+    
+    return provider || undefined;
+  }
+
+  async deleteEmailProvider(id: number): Promise<boolean> {
+    // Get the provider for audit logging
+    const provider = await this.getEmailProvider(id);
+    const result = await db.delete(emailProviders).where(eq(emailProviders.id, id));
+    
+    if (result.rowCount && result.rowCount > 0 && provider) {
+      await AuditLogger.log(
+        1, // TODO: Get from request context
+        'delete',
+        'email_provider',
+        id.toString(),
+        { name: provider.name, type: provider.type },
+        provider,
+        null
+      );
+    }
+    
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Email Account operations
+  async getEmailAccounts(): Promise<EmailAccount[]> {
+    return await db.select().from(emailAccounts);
+  }
+
+  async getEmailAccount(id: number): Promise<EmailAccount | undefined> {
+    const [account] = await db.select().from(emailAccounts).where(eq(emailAccounts.id, id));
+    return account || undefined;
+  }
+
+  // Get email account with full credentials for internal operations (email sending)
+  async getEmailAccountForSending(id: number): Promise<EmailAccount | undefined> {
+    const [account] = await db.select().from(emailAccounts).where(eq(emailAccounts.id, id));
+    if (!account) return undefined;
+    
+    // Decrypt credentials for internal use
+    if (account.credentials && typeof account.credentials === 'string' && isEncrypted(account.credentials)) {
+      try {
+        const decryptedCredentials = decryptCredentials(account.credentials);
+        console.log('Decrypted credentials for account:', account.email, decryptedCredentials);
+        
+        if (decryptedCredentials && typeof decryptedCredentials === 'object') {
+          return {
+            ...account,
+            credentials: decryptedCredentials
+          };
+        } else {
+          console.error('Failed to decrypt credentials for account:', account.email);
+          return {
+            ...account,
+            credentials: null
+          };
+        }
+      } catch (error) {
+        console.error('Error decrypting credentials for account:', account.email, error);
+        return {
+          ...account,
+          credentials: null
+        };
+      }
+    }
+    
+    // Return account with existing credentials if not encrypted
+    return account;
+  }
+
+  async getEmailAccountsByProvider(providerId: number): Promise<EmailAccount[]> {
+    return await db.select().from(emailAccounts).where(eq(emailAccounts.providerId, providerId));
+  }
+
+  async getEmailAccountsByDomain(domainId: number): Promise<EmailAccount[]> {
+    return await db.select().from(emailAccounts).where(eq(emailAccounts.domainId, domainId));
+  }
+
+  async createEmailAccount(insertAccount: InsertEmailAccount): Promise<EmailAccount> {
+    // Encrypt credentials before storing
+    const accountData = { ...insertAccount };
+    if (accountData.credentials) {
+      accountData.credentials = encryptCredentials(accountData.credentials);
+    }
+    
+    const [account] = await db.insert(emailAccounts).values(accountData).returning();
+    
+    await AuditLogger.log(
+      account.createdBy || 1,
+      'create',
+      'email_account',
+      account.id.toString(),
+      { email: account.email, providerId: account.providerId },
+      null,
+      AuditLogger.maskSensitiveData(account) // Mask credentials in audit
+    );
+    
+    return account;
+  }
+
+  async updateEmailAccount(id: number, updates: Partial<InsertEmailAccount>): Promise<EmailAccount | undefined> {
+    // Get old values for audit logging
+    const oldAccount = await this.getEmailAccount(id);
+    
+    // Encrypt credentials if being updated (and not empty)
+    const updateData = { ...updates };
+    if (updateData.credentials) {
+      if (typeof updateData.credentials === 'object' && 
+          (updateData.credentials as any).password && 
+          (updateData.credentials as any).password.trim()) {
+        // Encrypt valid credentials
+        updateData.credentials = encryptCredentials(updateData.credentials);
+      } else {
+        // Remove credentials from update if empty or invalid (keep existing)
+        delete updateData.credentials;
+      }
+    }
+    
+    const [account] = await db.update(emailAccounts).set(updateData).where(eq(emailAccounts.id, id)).returning();
+    
+    if (account && oldAccount) {
+      await AuditLogger.log(
+        1, // TODO: Get from request context
+        'update',
+        'email_account',
+        id.toString(),
+        { updatedFields: Object.keys(updates) },
+        AuditLogger.maskSensitiveData(oldAccount),
+        AuditLogger.maskSensitiveData(account)
+      );
+    }
+    
+    return account || undefined;
+  }
+
+  async deleteEmailAccount(id: number): Promise<boolean> {
+    // Get the account for audit logging
+    const account = await this.getEmailAccount(id);
+    const result = await db.delete(emailAccounts).where(eq(emailAccounts.id, id));
+    
+    if (result.rowCount && result.rowCount > 0 && account) {
+      await AuditLogger.log(
+        1, // TODO: Get from request context
+        'delete',
+        'email_account',
+        id.toString(),
+        { email: account.email, providerId: account.providerId },
+        account,
+        null
+      );
+    }
+    
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Audit Log operations
+  async getAuditLogs(limit: number = 100, offset: number = 0): Promise<AuditLog[]> {
+    return await db
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.isArchived, false))
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(limit)
+      .offset(offset);
+  }
+
+  async getAuditLogsByEntity(entity: string, entityId?: string): Promise<AuditLog[]> {
+    const conditions = [eq(auditLogs.entity, entity), eq(auditLogs.isArchived, false)];
+    if (entityId) {
+      conditions.push(eq(auditLogs.entityId, entityId));
+    }
+    
+    return await db
+      .select()
+      .from(auditLogs)
+      .where(and(...conditions))
+      .orderBy(desc(auditLogs.createdAt));
+  }
+
+  async getAuditLogsByUser(userId: number): Promise<AuditLog[]> {
+    return await db
+      .select()
+      .from(auditLogs)
+      .where(and(eq(auditLogs.userId, userId), eq(auditLogs.isArchived, false)))
+      .orderBy(desc(auditLogs.createdAt));
+  }
+
+  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    const [auditLog] = await db.insert(auditLogs).values(log).returning();
+    return auditLog;
+  }
+
+  async archiveAuditLogs(ids: number[]): Promise<boolean> {
+    const result = await db
+      .update(auditLogs)
+      .set({ isArchived: true })
+      .where(and(eq(auditLogs.isArchived, false), or(...ids.map(id => eq(auditLogs.id, id)))));
+    
+    return (result.rowCount || 0) > 0;
+  }
+
+  async getArchivedAuditLogs(): Promise<AuditLog[]> {
+    return await db
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.isArchived, true))
+      .orderBy(desc(auditLogs.createdAt));
+  }
+
+  // Team Management operations
+  async getTeams(userId?: number, userRole?: string): Promise<Team[]> {
+    // Admin and Executive Members can see all teams
+    if (userRole === 'admin' || userRole === 'executive_member') {
+      return await db.select().from(teams).where(eq(teams.isActive, true));
+    }
+    
+    // Sales Managers can only see teams they created
+    if (userRole === 'sales_manager' && userId) {
+      return await db.select().from(teams)
+        .where(and(eq(teams.isActive, true), eq(teams.createdBy, userId)));
+    }
+    
+    // Sales persons can see teams they are members of
+    if (userId) {
+      const teamIds = await db.select({ teamId: teamMemberships.teamId })
+        .from(teamMemberships)
+        .where(and(eq(teamMemberships.userId, userId), eq(teamMemberships.isActive, true)));
+      
+      if (teamIds.length === 0) return [];
+      
+      return await db.select().from(teams)
+        .where(and(
+          eq(teams.isActive, true),
+          or(...teamIds.map(t => eq(teams.id, t.teamId)))
+        ));
+    }
+    
+    return [];
+  }
+
+  async getTeam(id: number): Promise<Team | undefined> {
+    const [team] = await db.select().from(teams).where(eq(teams.id, id));
+    return team || undefined;
+  }
+
+  async createTeam(teamData: InsertTeam): Promise<Team> {
+    const [team] = await db.insert(teams).values(teamData).returning();
+    
+    // Add creator as team owner
+    await this.addTeamMember({
+      teamId: team.id,
+      userId: team.ownerId,
+      role: 'owner',
+      addedBy: team.createdBy,
+      isActive: true
+    });
+    
+    // Log team creation
+    await this.logTeamMembership(team.id, team.ownerId, 'added', null, 'owner', team.createdBy, 'Team created');
+    
+    await AuditLogger.log(
+      team.createdBy,
+      'create',
+      'team',
+      team.id.toString(),
+      { name: team.name, description: team.description },
+      null,
+      team
+    );
+    
+    return team;
+  }
+
+  async updateTeam(id: number, updates: Partial<InsertTeam>): Promise<Team | undefined> {
+    const oldTeam = await this.getTeam(id);
+    const [team] = await db.update(teams)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(teams.id, id))
+      .returning();
+    
+    if (team && oldTeam) {
+      await AuditLogger.log(
+        1, // TODO: Get from request context
+        'update',
+        'team',
+        id.toString(),
+        { updatedFields: Object.keys(updates) },
+        oldTeam,
+        team
+      );
+    }
+    
+    return team || undefined;
+  }
+
+  async deleteTeam(id: number): Promise<boolean> {
+    const team = await this.getTeam(id);
+    const result = await db.update(teams)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(teams.id, id));
+    
+    if (result.rowCount && result.rowCount > 0 && team) {
+      // Deactivate all memberships
+      await db.update(teamMemberships)
+        .set({ isActive: false, removedAt: new Date() })
+        .where(eq(teamMemberships.teamId, id));
+      
+      await AuditLogger.log(
+        1, // TODO: Get from request context
+        'delete',
+        'team',
+        id.toString(),
+        { name: team.name },
+        team,
+        null
+      );
+    }
+    
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Team Membership operations
+  async getTeamMembers(teamId: number): Promise<(TeamMembership & { user: User })[]> {
+    return await db.select({
+      id: teamMemberships.id,
+      teamId: teamMemberships.teamId,
+      userId: teamMemberships.userId,
+      role: teamMemberships.role,
+      addedBy: teamMemberships.addedBy,
+      addedAt: teamMemberships.addedAt,
+      removedBy: teamMemberships.removedBy,
+      removedAt: teamMemberships.removedAt,
+      isActive: teamMemberships.isActive,
+      user: users
+    })
+    .from(teamMemberships)
+    .innerJoin(users, eq(teamMemberships.userId, users.id))
+    .where(and(eq(teamMemberships.teamId, teamId), eq(teamMemberships.isActive, true)));
+  }
+
+  async addTeamMember(memberData: InsertTeamMembership): Promise<TeamMembership> {
+    const [membership] = await db.insert(teamMemberships).values(memberData).returning();
+    return membership;
+  }
+
+  async removeTeamMember(teamId: number, userId: number, removedBy: number): Promise<boolean> {
+    const result = await db.update(teamMemberships)
+      .set({ 
+        isActive: false, 
+        removedBy: removedBy, 
+        removedAt: new Date() 
+      })
+      .where(and(
+        eq(teamMemberships.teamId, teamId),
+        eq(teamMemberships.userId, userId),
+        eq(teamMemberships.isActive, true)
+      ));
+    
+    if (result.rowCount && result.rowCount > 0) {
+      await this.logTeamMembership(teamId, userId, 'removed', 'member', null, removedBy, 'Member removed from team');
+    }
+    
+    return (result.rowCount || 0) > 0;
+  }
+
+  async updateTeamMemberRole(teamId: number, userId: number, newRole: string, updatedBy: number): Promise<boolean> {
+    // Get current membership to track old role
+    const [currentMembership] = await db.select()
+      .from(teamMemberships)
+      .where(and(
+        eq(teamMemberships.teamId, teamId),
+        eq(teamMemberships.userId, userId),
+        eq(teamMemberships.isActive, true)
+      ));
+    
+    if (!currentMembership) return false;
+    
+    const result = await db.update(teamMemberships)
+      .set({ role: newRole })
+      .where(and(
+        eq(teamMemberships.teamId, teamId),
+        eq(teamMemberships.userId, userId),
+        eq(teamMemberships.isActive, true)
+      ));
+    
+    if (result.rowCount && result.rowCount > 0) {
+      await this.logTeamMembership(
+        teamId, 
+        userId, 
+        'role_changed', 
+        currentMembership.role, 
+        newRole, 
+        updatedBy, 
+        `Role changed from ${currentMembership.role} to ${newRole}`
+      );
+    }
+    
+    return (result.rowCount || 0) > 0;
+  }
+
+  // Team Membership Logs
+  async logTeamMembership(
+    teamId: number, 
+    userId: number, 
+    action: string, 
+    previousRole: string | null, 
+    newRole: string | null, 
+    performedBy: number, 
+    notes?: string
+  ): Promise<TeamMembershipLog> {
+    const logData: InsertTeamMembershipLog = {
+      teamId,
+      userId,
+      action,
+      previousRole,
+      newRole,
+      performedBy,
+      notes
+    };
+    
+    const [log] = await db.insert(teamMembershipLogs).values(logData).returning();
+    return log;
+  }
+
+  async getTeamMembershipLogs(teamId: number): Promise<TeamMembershipLog[]> {
+    return await db.select()
+      .from(teamMembershipLogs)
+      .where(eq(teamMembershipLogs.teamId, teamId))
+      .orderBy(desc(teamMembershipLogs.createdAt));
+  }
+
+  async getUserTeams(userId: number): Promise<Team[]> {
+    const teamIds = await db.select({ teamId: teamMemberships.teamId })
+      .from(teamMemberships)
+      .where(and(eq(teamMemberships.userId, userId), eq(teamMemberships.isActive, true)));
+    
+    if (teamIds.length === 0) return [];
+    
+    return await db.select().from(teams)
+      .where(and(
+        eq(teams.isActive, true),
+        or(...teamIds.map(t => eq(teams.id, t.teamId)))
+      ));
+  }
+
+  async isTeamMember(teamId: number, userId: number): Promise<boolean> {
+    const [membership] = await db.select()
+      .from(teamMemberships)
+      .where(and(
+        eq(teamMemberships.teamId, teamId),
+        eq(teamMemberships.userId, userId),
+        eq(teamMemberships.isActive, true)
+      ));
+    
+    return !!membership;
+  }
+
+  async isTeamOwner(teamId: number, userId: number): Promise<boolean> {
+    const [team] = await db.select()
+      .from(teams)
+      .where(and(eq(teams.id, teamId), eq(teams.ownerId, userId)));
+    
+    return !!team;
+  }
+
+  async getTeamStats(): Promise<{ totalTeams: number; totalMembers: number; activeTeams: number }> {
+    try {
+      const teamsData = await db.select().from(teams).where(eq(teams.isActive, true));
+      const memberships = await db.select().from(teamMemberships).where(eq(teamMemberships.isActive, true));
+      
+      return {
+        totalTeams: teamsData.length,
+        activeTeams: teamsData.length,
+        totalMembers: memberships.length
+      };
+    } catch (error) {
+      console.error('Error fetching team stats:', error);
+      // Return default stats if tables don't exist yet
+      return {
+        totalTeams: 0,
+        activeTeams: 0,
+        totalMembers: 0
+      };
+    }
+  }
+
+  // Account operations
+  async getAccounts(): Promise<Account[]> {
+    return await db.select().from(accounts).where(eq(accounts.isActive, true)).orderBy(desc(accounts.createdAt));
+  }
+
+  async getAccount(id: number): Promise<Account | undefined> {
+    const start = performance.now();
+    
+    // Use raw SQL for maximum performance
+    const result = await this.executeRawQuery(
+      'SELECT * FROM accounts WHERE id = $1 AND is_active = true LIMIT 1',
+      [id]
+    );
+    
+    const end = performance.now();
+    console.log(`getAccount(${id}) took ${end - start}ms`);
+    return result[0] as Account || undefined;
+  }
+
+  async createAccount(insertAccount: InsertAccount): Promise<Account> {
+    const [account] = await db.insert(accounts).values(insertAccount).returning();
+    return account;
+  }
+
+  async updateAccount(id: number, updateData: UpdateAccount): Promise<Account | undefined> {
+    const [account] = await db.update(accounts)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(accounts.id, id))
+      .returning();
+    return account || undefined;
+  }
+
+  async deleteAccount(id: number): Promise<boolean> {
+    const [account] = await db.update(accounts)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(accounts.id, id))
+      .returning();
+    return !!account;
+  }
+
+  async getAccountsByManager(managerId: number): Promise<Account[]> {
+    return await db.select().from(accounts)
+      .where(and(eq(accounts.assignedAccountManager, managerId), eq(accounts.isActive, true)))
+      .orderBy(desc(accounts.createdAt));
+  }
+
+  // Contact operations
+  async getContacts(): Promise<Contact[]> {
+    return await db.select().from(contacts).where(eq(contacts.isActive, true)).orderBy(desc(contacts.createdAt));
+  }
+
+  async getContact(id: number): Promise<Contact | undefined> {
+    const [contact] = await db.select().from(contacts).where(and(eq(contacts.id, id), eq(contacts.isActive, true)));
+    return contact || undefined;
+  }
+
+  async getContactsByAccount(accountId: number): Promise<Contact[]> {
+    const start = performance.now();
+    
+    // Use raw SQL for maximum performance
+    const result = await this.executeRawQuery(
+      'SELECT * FROM contacts WHERE account_id = $1 ORDER BY created_at DESC LIMIT 100',
+      [accountId]
+    );
+    
+    const end = performance.now();
+    console.log(`getContactsByAccount(${accountId}) took ${end - start}ms`);
+    return result as Contact[];
+  }
+
+  async createContact(insertContact: InsertContact): Promise<Contact> {
+    const [contact] = await db.insert(contacts).values(insertContact).returning();
+    return contact;
+  }
+
+  async updateContact(id: number, updateData: Partial<InsertContact>): Promise<Contact | undefined> {
+    const [contact] = await db.update(contacts)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(contacts.id, id))
+      .returning();
+    return contact || undefined;
+  }
+
+  async deleteContact(id: number): Promise<boolean> {
+    const [contact] = await db.update(contacts)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(contacts.id, id))
+      .returning();
+    return !!contact;
+  }
+
+  // Opportunity operations
+  async getOpportunities(): Promise<Opportunity[]> {
+    return await db.select().from(opportunities).orderBy(desc(opportunities.createdAt));
+  }
+
+  async getOpportunity(id: number): Promise<Opportunity | undefined> {
+    const [opportunity] = await db.select().from(opportunities).where(eq(opportunities.id, id));
+    return opportunity || undefined;
+  }
+
+  async getOpportunitiesByAccount(accountId: number): Promise<Opportunity[]> {
+    const start = performance.now();
+    
+    // Use raw SQL for maximum performance
+    const result = await this.executeRawQuery(
+      'SELECT * FROM opportunities WHERE account_id = $1 ORDER BY created_at DESC LIMIT 100',
+      [accountId]
+    );
+    
+    const end = performance.now();
+    console.log(`getOpportunitiesByAccount(${accountId}) took ${end - start}ms`);
+    return result as Opportunity[];
+  }
+
+  async createOpportunity(insertOpportunity: InsertOpportunity): Promise<Opportunity> {
+    const [opportunity] = await db.insert(opportunities).values(insertOpportunity).returning();
+    return opportunity;
+  }
+
+  async updateOpportunity(id: number, updateData: Partial<InsertOpportunity>): Promise<Opportunity | undefined> {
+    const [opportunity] = await db.update(opportunities)
+      .set({ ...updateData, updatedAt: new Date() })
+      .where(eq(opportunities.id, id))
+      .returning();
+    return opportunity || undefined;
+  }
+
+  async deleteOpportunity(id: number): Promise<boolean> {
+    const result = await db.delete(opportunities).where(eq(opportunities.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Account Activity operations
+  async getAccountActivities(): Promise<AccountActivity[]> {
+    return await db.select().from(accountActivities).orderBy(desc(accountActivities.createdAt));
+  }
+
+  async getAccountActivity(id: number): Promise<AccountActivity | undefined> {
+    const [activity] = await db.select().from(accountActivities).where(eq(accountActivities.id, id));
+    return activity || undefined;
+  }
+
+  async getAccountActivitiesByAccount(accountId: number): Promise<AccountActivity[]> {
+    const start = performance.now();
+    
+    // Use raw SQL for maximum performance
+    const result = await this.executeRawQuery(
+      'SELECT * FROM account_activities WHERE account_id = $1 ORDER BY created_at DESC LIMIT 100',
+      [accountId]
+    );
+    
+    const end = performance.now();
+    console.log(`getAccountActivitiesByAccount(${accountId}) took ${end - start}ms`);
+    return result as AccountActivity[];
+  }
+
+  async createAccountActivity(insertActivity: InsertAccountActivity): Promise<AccountActivity> {
+    const [activity] = await db.insert(accountActivities).values(insertActivity).returning();
+    return activity;
+  }
+
+  async updateAccountActivity(id: number, updateData: Partial<InsertAccountActivity>): Promise<AccountActivity | undefined> {
+    const [activity] = await db.update(accountActivities)
+      .set(updateData)
+      .where(eq(accountActivities.id, id))
+      .returning();
+    return activity || undefined;
+  }
+
+  async deleteAccountActivity(id: number): Promise<boolean> {
+    const result = await db.delete(accountActivities).where(eq(accountActivities.id, id));
+    return result.rowCount > 0;
+  }
+}
+
+export const storage = new DatabaseStorage();

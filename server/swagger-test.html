@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LeadNexus Proposal API - Quick Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .endpoint { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .method { display: inline-block; padding: 4px 8px; color: white; border-radius: 3px; font-weight: bold; }
+        .get { background-color: #61affe; }
+        .post { background-color: #49cc90; }
+        .put { background-color: #fca130; }
+        .delete { background-color: #f93e3e; }
+        button { padding: 8px 15px; margin: 5px; cursor: pointer; }
+        .response { background: #f5f5f5; padding: 10px; margin-top: 10px; border-radius: 3px; }
+        .success { border-left: 4px solid #4caf50; }
+        .error { border-left: 4px solid #f44336; }
+    </style>
+</head>
+<body>
+    <h1>🧪 LeadNexus Proposal API Testing</h1>
+    <p>Quick API testing interface for the Proposal System endpoints</p>
+    
+    <div class="endpoint">
+        <h3><span class="method get">GET</span> /api/proposals/statistics</h3>
+        <p>Get proposal statistics overview</p>
+        <button onclick="testEndpoint('GET', '/api/proposals/statistics')">Test</button>
+        <div id="stats-response" class="response" style="display:none;"></div>
+    </div>
+
+    <div class="endpoint">
+        <h3><span class="method get">GET</span> /api/proposals</h3>
+        <p>Get all proposals</p>
+        <button onclick="testEndpoint('GET', '/api/proposals')">Test</button>
+        <div id="proposals-response" class="response" style="display:none;"></div>
+    </div>
+
+    <div class="endpoint">
+        <h3><span class="method get">GET</span> /api/proposals/templates</h3>
+        <p>Get all proposal templates</p>
+        <button onclick="testEndpoint('GET', '/api/proposals/templates')">Test</button>
+        <div id="templates-response" class="response" style="display:none;"></div>
+    </div>
+
+    <div class="endpoint">
+        <h3><span class="method post">POST</span> /api/proposals/templates</h3>
+        <p>Create a new proposal template</p>
+        <textarea id="template-data" style="width:100%;height:100px;" placeholder='{"name": "Test Template", "templateType": "standard", "industry": "technology", "description": "A test template for API testing"}'></textarea>
+        <br>
+        <button onclick="testEndpoint('POST', '/api/proposals/templates', 'template-data')">Test</button>
+        <div id="create-template-response" class="response" style="display:none;"></div>
+    </div>
+
+    <div class="endpoint">
+        <h3><span class="method post">POST</span> /api/proposals</h3>
+        <p>Create a new proposal</p>
+        <textarea id="proposal-data" style="width:100%;height:100px;" placeholder='{"title": "Test Proposal", "leadId": 1, "templateId": 1, "metadata": {"customerName": "Test Customer", "customerEmail": "test@example.com"}}'></textarea>
+        <br>
+        <button onclick="testEndpoint('POST', '/api/proposals', 'proposal-data')">Test</button>
+        <div id="create-proposal-response" class="response" style="display:none;"></div>
+    </div>
+
+    <div class="endpoint">
+        <h3>🌐 Full Swagger Documentation</h3>
+        <p>Access the complete interactive API documentation:</p>
+        <button onclick="window.open('/api-docs', '_blank')">Open Swagger UI</button>
+    </div>
+
+    <script>
+        async function testEndpoint(method, endpoint, dataElementId = null) {
+            const responseId = endpoint.replace(/[\/\:]/g, '-').replace(/^-/, '') + '-response';
+            const responseElement = document.getElementById(responseId) || 
+                                  document.getElementById(endpoint.split('/').pop() + '-response') ||
+                                  document.getElementById('stats-response');
+            
+            let body = null;
+            if (dataElementId) {
+                const dataElement = document.getElementById(dataElementId);
+                try {
+                    body = JSON.parse(dataElement.value);
+                } catch (e) {
+                    responseElement.innerHTML = `<strong>❌ JSON Parse Error:</strong> ${e.message}`;
+                    responseElement.className = 'response error';
+                    responseElement.style.display = 'block';
+                    return;
+                }
+            }
+
+            try {
+                responseElement.innerHTML = '<strong>⏳ Loading...</strong>';
+                responseElement.className = 'response';
+                responseElement.style.display = 'block';
+
+                const options = {
+                    method,
+                    headers: { 'Content-Type': 'application/json' }
+                };
+                
+                if (body) {
+                    options.body = JSON.stringify(body);
+                }
+
+                const response = await fetch(endpoint, options);
+                const data = await response.json();
+                
+                responseElement.innerHTML = `
+                    <strong>Status:</strong> ${response.status} ${response.statusText}<br>
+                    <strong>Response:</strong><br>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+                responseElement.className = response.ok ? 'response success' : 'response error';
+            } catch (error) {
+                responseElement.innerHTML = `<strong>❌ Network Error:</strong> ${error.message}`;
+                responseElement.className = 'response error';
+            }
+        }
+
+        // Auto-populate with sample data
+        document.getElementById('template-data').value = JSON.stringify({
+            "name": "Technology Proposal Template",
+            "templateType": "standard", 
+            "industry": "technology",
+            "description": "Standard template for technology proposals",
+            "stylingConfig": {
+                "primaryColor": "#2563eb",
+                "secondaryColor": "#64748b",
+                "fontFamily": "Inter",
+                "fontSize": "14px"
+            }
+        }, null, 2);
+
+        document.getElementById('proposal-data').value = JSON.stringify({
+            "title": "Software Development Proposal", 
+            "leadId": 1, 
+            "templateId": 1,
+            "metadata": {
+                "customerName": "Acme Corporation",
+                "customerEmail": "contact@acme.com",
+                "totalValue": 25000,
+                "currency": "USD"
+            }
+        }, null, 2);
+    </script>
+</body>
+</html>
