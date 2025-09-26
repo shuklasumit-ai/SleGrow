@@ -117,22 +117,22 @@ export default function Dashboard() {
             
             {/* Hero Stats Overlay */}
             <div className="absolute top-8 right-8 hidden lg:block">
-              <div className="glass-card p-6 text-white max-w-sm">
-                <h3 className="section-title text-white mb-4">Today's Overview</h3>
+              <div className="bg-white/95 backdrop-blur-md border-2 border-blue-200 rounded-xl shadow-2xl p-6 text-gray-900 max-w-sm">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">Today's Overview</h3>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-white/80">Active Leads</span>
-                    <span className="font-semibold">247</span>
+                    <span className="text-gray-600">Active Leads</span>
+                    <span className="font-semibold text-gray-900">247</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-white/80">Revenue MTD</span>
-                    <span className="font-semibold">$125.8K</span>
+                    <span className="text-gray-600">Revenue MTD</span>
+                    <span className="font-semibold text-gray-900">$125.8K</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-white/80">Conversion</span>
+                    <span className="text-gray-600">Conversion</span>
                     <div className="flex items-center gap-1">
-                      <TrendingUp className="h-3 w-3 text-green-300" />
-                      <span className="font-semibold">24.5%</span>
+                      <TrendingUp className="h-3 w-3 text-blue-500" />
+                      <span className="font-semibold text-gray-900">24.5%</span>
                     </div>
                   </div>
                 </div>
